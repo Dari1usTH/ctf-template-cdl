@@ -12,6 +12,7 @@ import {
   readBody,
   securityHeaders,
   send,
+  serveAsset,
 } from './http.mjs';
 import { Imports } from './imports.mjs';
 import { Workspace } from './workspace.mjs';
@@ -165,7 +166,7 @@ export async function createApplication(options = {}) {
     try {
       checkHost(req, hosts, publishedPort);
       const { pathname, searchParams } = new URL(req.url, 'http://localhost');
-      if (!pathname.startsWith('/api/')) throw new AppError('Page not found.', 404);
+      if (!pathname.startsWith('/api/')) return await serveAsset(req, res, pathname);
       if (!['GET', 'POST'].includes(req.method))
         throw new AppError('Method not allowed.', 405);
 

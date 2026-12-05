@@ -4,6 +4,17 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { AppError, safePath } from '../lib/files.mjs';
 
+const publicDirectory = path.join(import.meta.dirname, 'public');
+const assets = new Map([
+  ['/', ['index.html', 'text/html']],
+  ['/app.js', ['app.js', 'text/javascript']],
+  ['/ui.js', ['ui.js', 'text/javascript']],
+  ['/archives.js', ['archives.js', 'text/javascript']],
+  ['/challenges.js', ['challenges.js', 'text/javascript']],
+  ['/import-dialog.js', ['import-dialog.js', 'text/javascript']],
+  ['/style.css', ['style.css', 'text/css']],
+]);
+
 export function securityHeaders(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'same-origin');
@@ -86,6 +97,16 @@ export function checkPost(req, type) {
   ) {
     throw new AppError('Invalid request headers.', 403);
   }
+}
+
+export async function serveAsset(req, res, route) {
+  if (req.method !== 'GET') throw new AppError('Method not allowed.', 405);
+  const asset = assets.get(route);
+  if (!asset) throw new AppError('Page not found.', 404);
+  const [file, type] = asset;
+  const content = await fs.readFile(path.join(publicDirectory, file));
+  res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` });
+  res.end(content);
 }
 
 export async function download(workspace, res, relative) {
