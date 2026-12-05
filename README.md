@@ -39,37 +39,33 @@ As above, the challenge folder must have:
 
 ## Packing a Challenge
 
-After creating the challenge, we create a `.tar` file that will be published to the participants. The name of the `.tar` file will consist of the challenge folder name and the MD5 sum of the archive, such that participants can check they have the correct file.
+Use Bash, GNU tar, GNU coreutils, and Make for the template scripts. Pass one or more
+challenge paths, or omit them to process all configured categories. Explicit relative
+paths resolve from the calling directory first and then from the repository. The
+configuration is loaded from the repository.
 
-We use the `pack-public` script to create a challenge archive. We either pass it the path to the challenge subfolder (multiple arguments are allowed) or we run it with no arguments, in which case it walks through all challenge subfolders. A sample run is:
+```bash
+./make-src sample/piece_of_pie
+./public-src sample/piece_of_pie
+./pack-public sample/piece_of_pie
 ```
-$ ls
-crypto  exploit  misc  reverse  sample  web  README.md  clean-src  config  make-src  pack-private  pack-public  private-src  public-src
 
+`make-src` runs the default build target. `clean-src`, `public-src`, and
+`private-src` run the corresponding Makefile targets. Both packers write to the
+calling directory. `pack-public` writes `<challenge>_<md5>.tar` for participants,
+and `pack-private` writes `<challenge>_private_<md5>.tar` for contest infrastructure.
 
-$ ./pack-public
-Packing public for sample/piece_of_pie ...
-
-
-$ ls
-crypto   misc     sample  README.md  config    pack-private  piece_of_pie_43990b11e9561be8a952cadc23a9caf4.tar  public-src
-exploit  reverse  web     clean-src  make-src  pack-public   private-src
-
-
-$ md5sum piece_of_pie_43990b11e9561be8a952cadc23a9caf4.tar
-43990b11e9561be8a952cadc23a9caf4  piece_of_pie_43990b11e9561be8a952cadc23a9caf4.tar
-```
-After running the `pack-public` script, we get the `piece_of_pie_43990b11e9561be8a952cadc23a9caf4.tar` file: the challenge folder name `piece_of_pie` followed by the MD5 sum of the file.
-
-There are similar scripts to automate other actions. They are invoked similar to the `pack-public` script:
-* the `make-src` script builds result files in the `src/` subfolder; it invokes `make` in the `src/` subfolder;
-* the `clean-src` script cleans output and intermediary files the `src/` subfolder; it invokes `make clean` in the `src/` subfolder;
-* the `public-src` script copies result files from the `src/` subfolder to the `public/` subfolder; it invokes `make public` in the `src/` subfolder;
-* the `private-src` script copies private files (for deployment use only, not available to participants) from the `src/` subfolder to the `private/` subfolder;
-* the `pack-private` script creates a private challenge archive from the `private/` subfolder.
+Both packers use the same fixed timestamp, sorted entries, numeric owner and group
+`0:0`, and normalized permissions. Given the same entries, file content, and
+executable bits, they generate the same archive with GNU tar. These changes affect
+the tar headers and may reorder entries compared with the original packers. Keep
+the published checksum for an existing download and publish a new checksum for
+any regenerated archive. MD5 here identifies archive content and is also part of
+the filename.
 
 ## Deploying a Challenge
 
-Deploying a challenge usually requires a virtual machine where to deploy it. We will use virtual machines in the [NCIT Cluster in UPB](http://curs.pub.ro/index.php/projects/projects-cursuri-upb/17-general/general/13-ncit-cluster-homepage) and the [xinetd-based approach](https://github.com/pwning/docs/blob/master/suggestions-for-running-a-ctf.markdown#remote) for deploying challenge binaries and flags. The `utils/` subfolder contains helpful scripts for setting up and using the infrastructure.
-
-For flags we use the `TODO_CTF` prefix followed by a random string in curly brackets, e.g. `TODO_CTF{jumping_Jehoshaphat}`. Unless otherwise stated, we place flag files in `/home/ctf/flag` on the remote system.
+Deploy private challenge files to the contest infrastructure and distribute the
+public archives separately. Provide the required environment and deployment steps in
+each challenge README. The `util/` directory contains the original template's setup
+helpers. The sample expects the flag at `/home/ctf/flag`.
