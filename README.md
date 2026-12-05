@@ -1,41 +1,62 @@
 # CTF Name
 
-The CTF (Capture the Flag) Template (TODO: Name) contest takes place on (TODO: date).
+The CTF (Capture the Flag) Template helps authors build, check, package, and deploy
+challenge files for a contest.
 
-Challenges are split in categories and each category contains several challenges. Each category is a folder and each challenge is a folder in its category folder. Categories are listed in the `config` file:
-```
+Challenges are grouped into category directories listed in `config`. Edit the
+categories, the archive timestamp, and the expected flag prefix for your event.
+
+```bash
 categories="crypto exploit misc reverse web sample"
+tar_mtime="2016-09-01"
+flag_prefix="OWASPCTF"
 ```
-The `config` file also defines the timestamp to use for challenge archives. You need this to keep archive files identical if created using the same contents but at different timestamps; it means identical checksums that can then be verified by participants.
 
 ## Creating a Challenge
 
-A challenge is created as a subfolder in its category folder. A sample challenge folder is `sample/piece_of_pie/` with the contents below:
-```
+Create a directory under its category, following the layout in
+[`sample/piece_of_pie/`](sample/piece_of_pie/).
+
+```text
 sample/piece_of_pie/
-|-- README.md
-|-- public/
-|   `-- piece_of_pie*
-|-- flag
-|-- sol/
-|   `-- exploit.py
-`-- src/
-    |-- .gitignore
-    |-- Makefile
-    `-- piece_of_pie.c
+├── README.md
+├── flag
+├── public/
+├── sol/
+└── src/
+    └── Makefile
 ```
-As above, the challenge folder must have:
-* a `README.md` similar to the one in the `sample/piece_of_pie` folder that provides:
-  * the challenge title
-  * the challenge description, also showing hints and score
-  * a description of the vulnerability
-  * a description of the exploit/solution
-  * instructions on deploying it and its required environment
-* a `flag` file containing the flag to be captured;
-* a `src/` subfolder used for building the challenge. It must provide a `Makefile` file with a `clean` and `public` target (possibly a `private` target). If building source code files, provide a `.gitignore` file that ignores output files (such as executables). The relevant output files are to be placed in the `public/` subfolder.
-* a `sol/` subfolder containing the solution/exploit script. It is recommended to name it `exploit.py` or similar.
-* a `public/` subfolder where build results from the `src/` subfolder and additional required files are to be placed. The contents of this folder are to be packed into the challenge archive that will be be published to the participants.
-* an optional `private/` subfolder folder where private build results from the `src/` subfolder are to be placed. The contents of this folder are to be packed into the challenge archive that will be be deployed privately in the CTF infrastructure.
+
+- `README.md` describes the challenge, hints, score, vulnerability, solution, and
+  deployment environment.
+- `flag` contains a unique, nonempty flag, such as `OWASPCTF{example}`.
+- `src/` contains the build files. Its Makefile needs `clean` and `public`
+  targets and may include a `private` target.
+- `sol/` contains the author's solution.
+- `public/` contains the files distributed to participants.
+- An optional `private/` contains files for the contest infrastructure.
+
+### Checking a Challenge
+
+Run the checker with Node.js 22 or later. Specify challenge paths or category names.
+With no arguments it checks all configured challenges. GitHub Actions checks
+`sample/` on pushes and pull requests.
+
+```bash
+./check-challenge sample
+./check-challenge sample/piece_of_pie
+```
+
+The checker validates the layout, Makefile targets, README sections, flag format, and
+duplicate flags. It reports exact flag bytes in public files, sensitive paths such as
+`sol/`, `.git/`, and `.env`, and exact copies of nonempty files from the same
+challenge's `private/` directory. Missing README sections are warnings. Errors
+produce a nonzero exit status.
+
+The scanner checks raw bytes. Review encoded flags, nested archives, and partial
+copies of private files separately before publishing. Challenge names ending in
+`_private` also produce a warning because their public archives resemble private
+archives.
 
 ## Packing a Challenge
 
@@ -47,6 +68,7 @@ configuration is loaded from the repository.
 ```bash
 ./make-src sample/piece_of_pie
 ./public-src sample/piece_of_pie
+./check-challenge sample/piece_of_pie
 ./pack-public sample/piece_of_pie
 ```
 
