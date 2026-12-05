@@ -85,6 +85,47 @@ the published checksum for an existing download and publish a new checksum for
 any regenerated archive. MD5 here identifies archive content and is also part of
 the filename.
 
+## Author Web Interface
+
+Start Docker Engine or Docker Desktop with the Compose plugin. `./install.sh` checks
+that both are available and builds the application image. It does not install
+packages or change the system; if Docker is missing, see
+<https://docs.docker.com/engine/install/>.
+
+```bash
+./run.sh
+./stop.sh
+```
+
+Open `http://127.0.0.1:8080` and sign in with the token printed by `run.sh`.
+Re-running the script asks before recreating an existing instance. The workspace,
+token, archives, and logs persist across restarts.
+
+The published port binds to `127.0.0.1` by default. You can set `CTF_PORT` to
+change the port or `CTF_BIND` to a literal LAN IP address for LAN access. With
+`CTF_BIND=0.0.0.0`, `run.sh` prints and allows local IPv4 addresses. On Linux
+with `ip` available, it skips `docker*` and `br-*` interfaces. The fallback
+uses `hostname -I`, which may include bridge addresses. When starting Compose
+directly with a wildcard bind, set `CTF_ALLOWED_HOSTS` to a comma- or
+space-separated list of IP addresses. Use `CTF_TIMEZONE` to change batch dates
+from UTC and `CTF_WORKSPACE` to select a different checkout.
+
+- **Challenges:** Select a challenge and adjust its public and private file lists.
+  The challenge list reports validation and public-file issues. Review the
+  selected files and planned archive contents before creating it.
+  An empty private selection generates no private archive.
+- **Import:** Upload a folder or a ZIP or TAR archive. Choose a category, review its
+  files and any layout or public-file issues before confirming the import.
+  Existing challenges are protected from overwrites.
+- **Archives:** Review batches in `Challenges/`, including manifests and checksums.
+  Use **Check** to recalculate MD5 and SHA-256, or inspect the archive and compare it with
+  the previous batch.
+- **History & undo:** Restore deleted challenge folders, archives, and batches, or
+  undo a batch creation or import. The local log is in `.ctf-author/events.jsonl`.
+  See [Emptying the trash](app/ARCHITECTURE.md#emptying-the-trash) for cleanup.
+
+For the API, manifest, and storage layout, see [Architecture](app/ARCHITECTURE.md).
+
 ## Deploying a Challenge
 
 Deploy private challenge files to the contest infrastructure and distribute the
